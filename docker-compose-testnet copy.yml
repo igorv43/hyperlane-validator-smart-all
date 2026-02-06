@@ -1,0 +1,116 @@
+services:
+  relayer:
+    container_name: hpl-relayer-testnet
+    image: gcr.io/abacus-labs-dev/hyperlane-agent:1.7.0
+    user: root
+    entrypoint: ['sh', '-c']
+    environment:
+      - RUST_LOG=info,hyperlane=debug,relayer=debug,hyperlane_cosmos=debug
+      - HYP_BASE_TRACING_LEVEL=debug
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_REGION=${AWS_REGION:-us-east-1}
+      - HYP_DB=${HYP_DB:-/etc/data/db}
+      - HYP_CHAINS_BSCTESTNET_SIGNER_KEY=${HYP_CHAINS_BSCTESTNET_SIGNER_KEY}
+      - HYP_CHAINS_SOLANATESTNET_SIGNER_KEY=${HYP_CHAINS_SOLANATESTNET_SIGNER_KEY}
+      - HYP_CHAINS_TERRACLASSICTESTNET_SIGNER_KEY=${HYP_CHAINS_TERRACLASSICTESTNET_SIGNER_KEY}
+      - HYP_CHAINS_SEPOLIA_SIGNER_KEY=${HYP_CHAINS_SEPOLIA_SIGNER_KEY}
+    command:
+      - |
+        rm -rf /app/config/* && \
+        cp "/etc/hyperlane/agent-config.docker-testnet.json" "/app/config/agent-config.json" && \
+        if [ -n "${HYP_DB}" ]; then \
+          sed -i "s|\"db\": \"/etc/data/db\"|\"db\": \"${HYP_DB}\"|g" "/etc/hyperlane/relayer.testnet.json"; \
+          echo "Database path replaced: ${HYP_DB}"; \
+        fi && \
+        if [ -n "${HYP_CHAINS_SEPOLIA_SIGNER_KEY}" ] && [ "${HYP_CHAINS_SEPOLIA_SIGNER_KEY}" != "" ]; then \
+          sed -i '/"sepolia": {/,/}/ s|"key": ""|"key": "'"${HYP_CHAINS_SEPOLIA_SIGNER_KEY}"'"|' "/etc/hyperlane/relayer.testnet.json"; \
+        fi && \
+        if [ -n "${HYP_CHAINS_BSCTESTNET_SIGNER_KEY}" ] && [ "${HYP_CHAINS_BSCTESTNET_SIGNER_KEY}" != "" ]; then \
+          sed -i '/"bsctestnet": {/,/}/ s|"key": ""|"key": "'"${HYP_CHAINS_BSCTESTNET_SIGNER_KEY}"'"|' "/etc/hyperlane/relayer.testnet.json"; \
+        fi && \
+        if [ -n "${HYP_CHAINS_SOLANATESTNET_SIGNER_KEY}" ] && [ "${HYP_CHAINS_SOLANATESTNET_SIGNER_KEY}" != "" ]; then \
+          sed -i '/"solanatestnet": {/,/}/ s|"key": ""|"key": "'"${HYP_CHAINS_SOLANATESTNET_SIGNER_KEY}"'"|' "/etc/hyperlane/relayer.testnet.json"; \
+        fi && \
+        if [ -n "${HYP_CHAINS_TERRACLASSICTESTNET_SIGNER_KEY}" ] && [ "${HYP_CHAINS_TERRACLASSICTESTNET_SIGNER_KEY}" != "" ]; then \
+          sed -i '/"terraclassictestnet": {/,/}/ s|"key": ""|"key": "'"${HYP_CHAINS_TERRACLASSICTESTNET_SIGNER_KEY}"'"|' "/etc/hyperlane/relayer.testnet.json"; \
+        fi && \
+        CONFIG_FILES="/etc/hyperlane/relayer.testnet.json" \
+          ./relayer --allowLocalCheckpointSyncers false --metrics 0.0.0.0:9090 --api 0.0.0.0:9090
+    ports:
+      - "19010:9090"
+    volumes:
+      - ./hyperlane:/etc/hyperlane
+      - ./relayer-testnet:/etc/data
+    restart: unless-stopped
+
+  validator-terraclassic:
+    container_name: hpl-validator-terraclassic-testnet
+    image: gcr.io/abacus-labs-dev/hyperlane-agent:1.7.0
+    user: root
+    entrypoint: ['sh', '-c']
+    environment:
+      - RUST_LOG=debug,hyperlane=debug,validator=debug,hyperlane_cosmos=debug
+      - HYP_BASE_TRACING_LEVEL=debug
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_REGION=${AWS_REGION:-us-east-1}
+      # Database Path - Configure this variable in Easypanel (optional, default: /etc/data/db)
+      - HYP_DB=${HYP_DB:-/etc/data/db}
+      # S3 Bucket Configuration - Configure these variables in Easypanel
+      - HYP_CHECKPOINT_SYNCER_BUCKET=${HYP_CHECKPOINT_SYNCER_BUCKET}
+      - HYP_CHECKPOINT_SYNCER_REGION=${HYP_CHECKPOINT_SYNCER_REGION}
+      # Private Keys - Configure these variables in Easypanel
+      - HYP_VALIDATOR_KEY=${HYP_VALIDATOR_KEY}
+      - HYP_CHAINS_TERRACLASSICTESTNET_SIGNER_KEY=${HYP_CHAINS_TERRACLASSICTESTNET_SIGNER_KEY}
+    command:
+      - |
+        rm -rf /app/config/* && \
+        cp "/etc/hyperlane/agent-config.docker-testnet.json" "/app/config/agent-config.json" && \
+        if [ -z "${HYP_VALIDATOR_KEY}" ] || [ "${HYP_VALIDATOR_KEY}" = "" ]; then \
+          echo "ERROR: HYP_VALIDATOR_KEY is required and cannot be empty!" && \
+          exit 1; \
+        fi && \
+        if [ -z "${HYP_CHAINS_TERRACLASSICTESTNET_SIGNER_KEY}" ] || [ "${HYP_CHAINS_TERRACLASSICTESTNET_SIGNER_KEY}" = "" ]; then \
+          echo "ERROR: HYP_CHAINS_TERRACLASSICTESTNET_SIGNER_KEY is required and cannot be empty!" && \
+          exit 1; \
+        fi && \
+        if [ -z "${HYP_CHECKPOINT_SYNCER_BUCKET}" ] || [ "${HYP_CHECKPOINT_SYNCER_BUCKET}" = "" ]; then \
+          echo "ERROR: HYP_CHECKPOINT_SYNCER_BUCKET is required and cannot be empty!" && \
+          exit 1; \
+        fi && \
+        DB_PATH="${HYP_DB:-/etc/data/db}" && \
+        BUCKET="${HYP_CHECKPOINT_SYNCER_BUCKET}" && \
+        if [ -z "${HYP_CHECKPOINT_SYNCER_REGION}" ]; then \
+          REGION_VAL="${AWS_REGION:-us-east-1}"; \
+        else \
+          REGION_VAL="${HYP_CHECKPOINT_SYNCER_REGION}"; \
+        fi && \
+        if [ -z "$$REGION_VAL" ]; then \
+          REGION_VAL="us-east-1"; \
+        fi && \
+        VALIDATOR_KEY="${HYP_VALIDATOR_KEY}" && \
+        SIGNER_KEY="${HYP_CHAINS_TERRACLASSICTESTNET_SIGNER_KEY}" && \
+        if [ -z "$$BUCKET" ] || [ -z "$$REGION_VAL" ]; then \
+          echo "ERROR: BUCKET or REGION_VAL is empty!" && \
+          exit 1; \
+        fi && \
+        printf '{\n  "db": "%s",\n  "checkpointSyncer": {\n    "type": "s3",\n    "bucket": "%s",\n    "region": "%s"\n  },\n  "originChainName": "terraclassictestnet",\n  "validator": {\n    "type": "hexKey",\n    "key": "%s"\n  },\n  "chains": {\n    "terraclassictestnet": {\n      "signer": {\n        "type": "cosmosKey",\n        "key": "%s",\n        "prefix": "terra"\n      }\n    }\n  }\n}' \
+          "$$DB_PATH" \
+          "$$BUCKET" \
+          "$$REGION_VAL" \
+          "$$VALIDATOR_KEY" \
+          "$$SIGNER_KEY" > "/etc/hyperlane/validator.terraclassic-testnet.json" && \
+        if ! grep -q "originChainName" "/etc/hyperlane/validator.terraclassic-testnet.json" || ! grep -q "checkpointSyncer" "/etc/hyperlane/validator.terraclassic-testnet.json"; then \
+          echo "ERROR: Config file is invalid!" && \
+          cat "/etc/hyperlane/validator.terraclassic-testnet.json" && \
+          exit 1; \
+        fi && \
+        CONFIG_FILES="/etc/hyperlane/validator.terraclassic-testnet.json" \
+          ./validator --metrics 0.0.0.0:9090
+    ports:
+      - "19020:9090"
+    volumes:
+      - ./hyperlane:/etc/hyperlane
+      - ./validator-testnet:/etc/data
+    restart: unless-stopped

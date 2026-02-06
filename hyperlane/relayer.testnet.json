@@ -1,0 +1,86 @@
+{
+  "relayChains": "bsctestnet,sepolia",
+  "allowLocalCheckpointSyncers": "true",
+  "gasPaymentEnforcement": [
+    {
+      "type": "none"
+    }
+  ],
+  "whitelist": [
+    {
+      "originDomain": [
+        1325
+      ],
+      "destinationDomain": [
+        97
+      ]
+    },
+    {
+      "originDomain": [
+        97
+      ],
+      "destinationDomain": [
+        1325
+      ]
+    },
+    {
+      "originDomain": [
+        1325
+      ],
+      "destinationDomain": [
+        1399811150
+      ]
+    },
+    {
+      "originDomain": [
+        1399811150
+      ],
+      "destinationDomain": [
+        1325
+      ]
+    },
+    {
+      "originDomain": [
+        1325
+      ],
+      "destinationDomain": [
+        11155111
+      ]
+    },
+    {
+      "originDomain": [
+        11155111
+      ],
+      "destinationDomain": [
+        1325
+      ]
+    }
+  ],
+  "chains": {
+    "bsctestnet": {
+      "signer": {
+        "type": "hexKey",
+        "key": "0x819b680e3578eac4f79b8fde643046e88f3f9bb10a3ce1424e3642798ef39b42"
+      }
+    },
+    "solanatestnet": {
+      "signer": {
+        "type": "hexKey",
+        "key": ""
+      }
+    },
+    "terraclassictestnet": {
+      "signer": {
+        "type": "cosmosKey",
+        "key": "",
+        "prefix": "terra"
+      }
+    },
+    "sepolia": {
+      "signer": {
+        "type": "hexKey",
+        "key": "0xe6802d288e10e94a9e7910793b6a58328f4011ab622d19ad2636ce28264812e5"
+      }
+    }
+  }
+}

@@ -1,0 +1,30 @@
+# Arquivos de ambiente com credenciais
+.env
+.env.local
+.env.*.local
+
+# Arquivos de configuração com chaves privadas (CRÍTICO)
+# Validator configs (gerados dinamicamente, NÃO commitar)
+
+
+# Relayer configs 
+# NOTA: relayer.testnet.json e relayer.mainnet.json são commitados,
+#       mas devem SEMPRE ter chaves vazias ("key": "")
+#       O docker-compose injeta as chaves em runtime
+
+# Dados dos agentes
+validator/
+relayer/
+validator-testnet/
+relayer-testnet/
+validator-testnet-bsc/
+validator-testnet-sepolia/
+validator-testnet-terraclassic/
+
+# Logs
+*.log
+
+# Docker
+docker-compose.override.yml
+
+solana-keypair.json

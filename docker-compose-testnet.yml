@@ -1,0 +1,147 @@
+services:
+  
+  validator-bsctestnet:
+    container_name: hpl-validator-bsctestnet-testnet
+    image: gcr.io/abacus-labs-dev/hyperlane-agent:1.7.0
+    user: root
+    entrypoint: ['sh', '-c']
+    environment:
+      - RUST_LOG=debug,hyperlane=debug,validator=debug
+      - HYP_BASE_TRACING_LEVEL=debug
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_REGION=${AWS_REGION:-us-east-1}
+      # Database Path - Configure this variable in Easypanel (optional, default: /etc/data/db)
+      - HYP_DB=${HYP_DB:-/etc/data/db}
+      # S3 Bucket Configuration - Configure these variables in Easypanel
+      - HYP_CHECKPOINT_SYNCER_BUCKET_BSC=${HYP_CHECKPOINT_SYNCER_BUCKET_BSC}
+      - HYP_CHECKPOINT_SYNCER_REGION_BSC=${HYP_CHECKPOINT_SYNCER_REGION_BSC}
+      # Private Keys - Configure these variables in Easypanel
+      - HYP_VALIDATOR_KEY=${HYP_VALIDATOR_KEY_BSC}
+      - HYP_VALIDATOR_KEY_BSC=${HYP_VALIDATOR_KEY_BSC}
+      - HYP_CHAINS_BSCTESTNET_SIGNER_KEY=${HYP_CHAINS_BSCTESTNET_SIGNER_KEY}
+    command:
+      - |
+        rm -rf /app/config/* && \
+        cp "/etc/hyperlane/agent-config.docker-testnet.json" "/app/config/agent-config.json" && \
+        if [ -z "${HYP_VALIDATOR_KEY_BSC}" ] || [ "${HYP_VALIDATOR_KEY_BSC}" = "" ]; then \
+          echo "ERROR: HYP_VALIDATOR_KEY_BSC is required and cannot be empty!" && \
+          exit 1; \
+        fi && \
+        if [ -z "${HYP_CHAINS_BSCTESTNET_SIGNER_KEY}" ] || [ "${HYP_CHAINS_BSCTESTNET_SIGNER_KEY}" = "" ]; then \
+          echo "ERROR: HYP_CHAINS_BSCTESTNET_SIGNER_KEY is required and cannot be empty!" && \
+          exit 1; \
+        fi && \
+        if [ -z "${HYP_CHECKPOINT_SYNCER_BUCKET_BSC}" ] || [ "${HYP_CHECKPOINT_SYNCER_BUCKET_BSC}" = "" ]; then \
+          echo "ERROR: HYP_CHECKPOINT_SYNCER_BUCKET_BSC is required and cannot be empty!" && \
+          exit 1; \
+        fi && \
+        DB_PATH="${HYP_DB:-/etc/data/db}" && \
+        BUCKET="${HYP_CHECKPOINT_SYNCER_BUCKET_BSC}" && \
+        if [ -z "${HYP_CHECKPOINT_SYNCER_REGION_BSC}" ]; then \
+          REGION_VAL="${AWS_REGION:-us-east-1}"; \
+        else \
+          REGION_VAL="${HYP_CHECKPOINT_SYNCER_REGION_BSC}"; \
+        fi && \
+        if [ -z "$$REGION_VAL" ]; then \
+          REGION_VAL="us-east-1"; \
+        fi && \
+        VALIDATOR_KEY="${HYP_VALIDATOR_KEY_BSC}" && \
+        SIGNER_KEY="${HYP_CHAINS_BSCTESTNET_SIGNER_KEY}" && \
+        if [ -z "$$BUCKET" ] || [ -z "$$REGION_VAL" ]; then \
+          echo "ERROR: BUCKET or REGION_VAL is empty!" && \
+          exit 1; \
+        fi && \
+        printf '{\n  "db": "%s",\n  "checkpointSyncer": {\n    "type": "s3",\n    "bucket": "%s",\n    "region": "%s"\n  },\n  "originChainName": "bsctestnet",\n  "validator": {\n    "type": "hexKey",\n    "key": "%s"\n  },\n  "chains": {\n    "bsctestnet": {\n      "signer": {\n        "type": "hexKey",\n        "key": "%s"\n      }\n    }\n  }\n}' \
+          "$$DB_PATH" \
+          "$$BUCKET" \
+          "$$REGION_VAL" \
+          "$$VALIDATOR_KEY" \
+          "$$SIGNER_KEY" > "/tmp/validator.bsctestnet.json" && \
+        if ! grep -q "originChainName" "/tmp/validator.bsctestnet.json" || ! grep -q "checkpointSyncer" "/tmp/validator.bsctestnet.json"; then \
+          echo "ERROR: Config file is invalid!" && \
+          cat "/tmp/validator.bsctestnet.json" && \
+          exit 1; \
+        fi && \
+        echo "✅ Validator config generated with keys from .env" && \
+        CONFIG_FILES="/tmp/validator.bsctestnet.json" \
+          ./validator --metrics 0.0.0.0:9090
+    ports:
+      - "19021:9090"
+    volumes:
+      - ./hyperlane:/etc/hyperlane
+      - ./validator-testnet-bsc:/etc/data
+    restart: unless-stopped
+
+  validator-sepolia:
+    container_name: hpl-validator-sepolia-testnet
+    image: gcr.io/abacus-labs-dev/hyperlane-agent:1.7.0
+    user: root
+    entrypoint: ['sh', '-c']
+    environment:
+      - RUST_LOG=debug,hyperlane=debug,validator=debug
+      - HYP_BASE_TRACING_LEVEL=debug
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_REGION=${AWS_REGION:-us-east-1}
+      # Database Path - Configure this variable in Easypanel (optional, default: /etc/data/db)
+      - HYP_DB=${HYP_DB:-/etc/data/db}
+      # S3 Bucket Configuration - Configure these variables in Easypanel
+      - HYP_CHECKPOINT_SYNCER_BUCKET_SEPOLIA=${HYP_CHECKPOINT_SYNCER_BUCKET_SEPOLIA}
+      - HYP_CHECKPOINT_SYNCER_REGION_SEPOLIA=${HYP_CHECKPOINT_SYNCER_REGION_SEPOLIA}
+      # Private Keys - Configure these variables in Easypanel
+      - HYP_VALIDATOR_KEY=${HYP_VALIDATOR_KEY_SEPOLIA}
+      - HYP_VALIDATOR_KEY_SEPOLIA=${HYP_VALIDATOR_KEY_SEPOLIA}
+      - HYP_CHAINS_SEPOLIA_SIGNER_KEY=${HYP_CHAINS_SEPOLIA_SIGNER_KEY}
+    command:
+      - |
+        rm -rf /app/config/* && \
+        cp "/etc/hyperlane/agent-config.docker-testnet.json" "/app/config/agent-config.json" && \
+        if [ -z "${HYP_VALIDATOR_KEY_SEPOLIA}" ] || [ "${HYP_VALIDATOR_KEY_SEPOLIA}" = "" ]; then \
+          echo "ERROR: HYP_VALIDATOR_KEY_SEPOLIA is required and cannot be empty!" && \
+          exit 1; \
+        fi && \
+        if [ -z "${HYP_CHAINS_SEPOLIA_SIGNER_KEY}" ] || [ "${HYP_CHAINS_SEPOLIA_SIGNER_KEY}" = "" ]; then \
+          echo "ERROR: HYP_CHAINS_SEPOLIA_SIGNER_KEY is required and cannot be empty!" && \
+          exit 1; \
+        fi && \
+        if [ -z "${HYP_CHECKPOINT_SYNCER_BUCKET_SEPOLIA}" ] || [ "${HYP_CHECKPOINT_SYNCER_BUCKET_SEPOLIA}" = "" ]; then \
+          echo "ERROR: HYP_CHECKPOINT_SYNCER_BUCKET_SEPOLIA is required and cannot be empty!" && \
+          exit 1; \
+        fi && \
+        DB_PATH="${HYP_DB:-/etc/data/db}" && \
+        BUCKET="${HYP_CHECKPOINT_SYNCER_BUCKET_SEPOLIA}" && \
+        if [ -z "${HYP_CHECKPOINT_SYNCER_REGION_SEPOLIA}" ]; then \
+          REGION_VAL="${AWS_REGION:-us-east-1}"; \
+        else \
+          REGION_VAL="${HYP_CHECKPOINT_SYNCER_REGION_SEPOLIA}"; \
+        fi && \
+        if [ -z "$$REGION_VAL" ]; then \
+          REGION_VAL="us-east-1"; \
+        fi && \
+        VALIDATOR_KEY="${HYP_VALIDATOR_KEY_SEPOLIA}" && \
+        SIGNER_KEY="${HYP_CHAINS_SEPOLIA_SIGNER_KEY}" && \
+        if [ -z "$$BUCKET" ] || [ -z "$$REGION_VAL" ]; then \
+          echo "ERROR: BUCKET or REGION_VAL is empty!" && \
+          exit 1; \
+        fi && \
+        printf '{\n  "db": "%s",\n  "checkpointSyncer": {\n    "type": "s3",\n    "bucket": "%s",\n    "region": "%s"\n  },\n  "originChainName": "sepolia",\n  "validator": {\n    "type": "hexKey",\n    "key": "%s"\n  },\n  "chains": {\n    "sepolia": {\n      "signer": {\n        "type": "hexKey",\n        "key": "%s"\n      }\n    }\n  }\n}' \
+          "$$DB_PATH" \
+          "$$BUCKET" \
+          "$$REGION_VAL" \
+          "$$VALIDATOR_KEY" \
+          "$$SIGNER_KEY" > "/tmp/validator.sepolia.json" && \
+        if ! grep -q "originChainName" "/tmp/validator.sepolia.json" || ! grep -q "checkpointSyncer" "/tmp/validator.sepolia.json"; then \
+          echo "ERROR: Config file is invalid!" && \
+          cat "/tmp/validator.sepolia.json" && \
+          exit 1; \
+        fi && \
+        echo "✅ Validator config generated with keys from .env" && \
+        CONFIG_FILES="/tmp/validator.sepolia.json" \
+          ./validator --metrics 0.0.0.0:9090
+    ports:
+      - "19022:9090"
+    volumes:
+      - ./hyperlane:/etc/hyperlane
+      - ./validator-testnet-sepolia:/etc/data
+    restart: unless-stopped

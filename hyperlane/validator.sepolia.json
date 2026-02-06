@@ -1,0 +1,21 @@
+{
+  "db": "/etc/data/db",
+  "checkpointSyncer": {
+    "type": "s3",
+    "bucket": "hyperlane-validator-signatures-igorveras-sepolia",
+    "region": "us-east-1"
+  },
+  "originChainName": "sepolia",
+  "validator": {
+    "type": "hexKey",
+    "key": ""
+  },
+  "chains": {
+    "sepolia": {
+      "signer": {
+        "type": "hexKey",
+        "key": ""
+      }
+    }
+  }
+}

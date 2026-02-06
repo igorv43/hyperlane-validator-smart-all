@@ -1,0 +1,21 @@
+{
+  "db": "/etc/data/db",
+  "checkpointSyncer": {
+    "type": "s3",
+    "bucket": "hyperlane-validator-signatures-igorveras-bsctestnet",
+    "region": "us-east-1"
+  },
+  "originChainName": "bsctestnet",
+  "validator": {
+    "type": "hexKey",
+    "key": ""
+  },
+  "chains": {
+    "bsctestnet": {
+      "signer": {
+        "type": "hexKey",
+        "key": ""
+      }
+    }
+  }
+}
